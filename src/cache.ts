@@ -1,4 +1,5 @@
 import type { Artifact } from './artifacts';
+import { randomId } from './random-id';
 
 export type CachedSession = { id: string; title: string; directory: string | null; projectId: string | null; updated: number; artifacts: Artifact[] };
 export type Snapshot = { version: 1; sessions: CachedSession[] };
@@ -51,7 +52,7 @@ type CacheRequest = (path: string, body?: unknown) => Promise<any>;
 
 // Opaque guest frames cannot use Web Locks. A renewable service lease serializes panels.
 export async function withCacheLease<S extends Storage, T>(storage: S, request: CacheRequest, disposed: () => boolean, action: (storage: S, owner: string, renew: () => Promise<void>) => Promise<T>): Promise<T> {
-  const owner = crypto.randomUUID(), path = '/cache-lock?owner=' + owner;
+  const owner = randomId(), path = '/cache-lock?owner=' + owner;
   const acquire = async () => (await request(path, {})).acquired === true;
   try {
     while (!await acquire()) {
@@ -104,7 +105,7 @@ export async function readCache(storage: Storage): Promise<Snapshot | null> {
 // Call under the service's shared lease. Commit the manifest last; this is not a transaction.
 export async function writeCache(storage: Storage, snapshot: Snapshot): Promise<void> {
   const chunks = chunksFor(snapshot), oldKeys = (await storage.keys()).filter(key => key.startsWith(cachePrefix) && key !== manifestKey);
-  const m: Manifest = { version: 1, generation: crypto.randomUUID(), count: chunks.length, bytes: encoder.encode(chunks.join('')).length };
+  const m: Manifest = { version: 1, generation: randomId(), count: chunks.length, bytes: encoder.encode(chunks.join('')).length };
   // Remove abandoned generations before staging, but preserve the last committed one.
   const saved = await storage.get(manifestKey);
   let previous: Manifest | null = null;

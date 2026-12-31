@@ -126,6 +126,20 @@ test('failed restoration and sync preserve the last cache until a successful col
   expect(await readCache(store)).toEqual(empty);
 });
 
+test('lease and cache writes work without crypto.randomUUID on an insecure LAN origin', async () => {
+  const cryptoObject = globalThis.crypto as any;
+  Object.defineProperty(cryptoObject, 'randomUUID', { value: undefined, configurable: true, writable: true });
+  try {
+    const store = storage(), snapshot = boundedSnapshot([session(1)]);
+    const request = async () => ({ acquired: true });
+    await withCacheLease(store, request, () => false, async (lease, owner) => {
+      expect(owner).toMatch(/^[a-f0-9-]{36}$/);
+      await writeCache(lease, snapshot);
+    });
+    expect(await readCache(store)).toEqual(snapshot);
+  } finally { delete cryptoObject.randomUUID; }
+});
+
 test('cache validation rejects malformed metadata and strips unknown source content', () => {
   const snapshot = boundedSnapshot([session(1)]);
   (snapshot.sessions[0].artifacts[0] as any).html = '<h1>Not metadata</h1>';
