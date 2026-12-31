@@ -81,6 +81,10 @@ test('compiled Node service restores chunked metadata under a shared lease witho
       expect((await request('/sync', { projects: [project] })).status).toBe(202);
       expect(await (await icon('known', hostOrigin)).json()).toBeNull();
       expect(iconCalls).toHaveLength(1);
+      const lan = 'http://192.168.0.10:3000';
+      expect((await request('/sync', { projects: [project], hostOrigin: lan })).status).toBe(202);
+      expect(await (await icon('known', lan)).json()).toBeNull();
+      expect(iconCalls).toHaveLength(1);
     } finally { host.stop(true); }
   } finally { proc.kill(); await proc.exited; await rm(home, { recursive: true, force: true }); }
 }, 15_000);
